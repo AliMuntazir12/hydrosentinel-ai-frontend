@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="HydroSentinel AI: a research-based hydraulic system diagnosis laboratory.">
+<title>HydroSentinel AI | Hydraulic Diagnostics Laboratory</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+ <a class="brand" href="#bench"><span class="logo"><i></i><i></i><i></i></span><span>HydroSentinel <b>AI</b><small>HYDRAULIC DIAGNOSTICS</small></span></a>
+ <div class="nav-group"><span class="nav-caption">WORKSPACE</span>
+  <button class="nav active" data-page="bench"><span class="nav-icon">▦</span>Test bench</button>
+  <button class="nav" data-page="evaluation"><span class="nav-icon">▥</span>Model evaluation</button>
+  <button class="nav" data-page="research"><span class="nav-icon">◇</span>Research methods</button>
+  <button class="nav" data-page="data"><span class="nav-icon">◫</span>Dataset & scope</button>
+ </div>
+ <div class="sidebar-bottom"><div class="server"><span class="dot" id="side-dot"></span><div><b id="side-status">Connecting</b><small>Hugging Face inference</small></div></div><a href="https://huggingface.co/AliMuntazir/hydrosentinel-ai-models" target="_blank" rel="noopener">Model repository ↗</a><a href="https://huggingface.co/spaces/muhammadayaan/hydrosentinel-ai-api" target="_blank" rel="noopener">Public API Space ↗</a><div class="credit">SZABIST · Machine Learning<br>Ali Muntazir & Muhammad Ayaan Ahsan</div></div>
+</aside>
+<main>
+<header class="topbar"><div><div class="eyebrow">CONDITION MONITORING LAB</div><h1 id="page-title">Hydraulic test bench</h1></div><div class="top-right"><span class="pill" id="connection"><span class="dot"></span>Connecting to API</span><button id="reconnect" class="btn compact" hidden>Reconnect</button></div></header>
+<div class="notice error" role="alert" id="error" hidden></div>
+<section id="page-bench" class="page">
+ <div class="summary">
+  <div class="stat"><span>Research methods</span><strong id="stat-methods">—</strong><small>Independent implementations</small></div>
+  <div class="stat"><span>Held-out cycles</span><strong id="stat-cycles">—</strong><small>Common test partition</small></div>
+  <div class="stat"><span>Instrument channels</span><strong id="stat-sensors">—</strong><small>One-minute measurement cycles</small></div>
+  <div class="stat"><span>Last inference</span><strong id="stat-latency">—</strong><small>Backend compute, not network</small></div>
+ </div>
+ <div class="workspace">
+  <div class="left-stack">
+   <section class="panel rig-panel">
+    <div class="panel-head"><div><h2>Interactive equipment inspection</h2><p>Choose a component to inspect its live diagnosis.</p></div><div class="scene-actions"><button class="btn compact" id="reset-view" title="Reset camera">Reset view</button><button class="btn compact" id="expand-view" title="Expand 3D view">⛶ Fullscreen</button></div></div>
+    <div id="rig" class="rig" aria-label="Interactive three-dimensional hydraulic equipment model">
+      <div id="scene-overlay" class="scene-overlay"></div>
+      <div class="scene-key"><span><i class="key healthy"></i>All healthy</span><span><i class="key fault"></i>All fault</span><span><i class="key disagreement"></i>Disagreement</span></div>
+      <div class="scene-caption">A: Auto-NAHL · F: AdaBoost · H: HELM<br>Illustrative geometry · Drag to rotate · Scroll to zoom</div>
+      <div id="scene-fallback" class="scene-fallback" hidden>3D rendering is unavailable. Use the component buttons below to continue diagnosing.</div>
+    </div>
+    <div id="component-buttons" class="components" aria-label="Select component"></div>
+   </section>
+   <section class="panel playback-panel">
+    <div class="panel-head"><div><h2>Sensor trace</h2><p id="trace-subtitle">Awaiting measured cycle</p></div><select id="trace-sensor" aria-label="Sensor to plot" disabled></select></div>
+    <div class="trace-values"><div><span>Current reading</span><strong id="trace-reading">—</strong></div><div><span>Cycle mean</span><strong id="trace-mean">—</strong></div><div><span>Replay time</span><strong id="trace-time">—</strong></div></div>
+    <canvas id="trace-chart" height="174" aria-label="Sensor readings over 60 seconds"></canvas>
+    <div class="play-controls"><button class="btn compact" id="play" disabled>▶ Play replay (4×)</button><input type="range" id="time-slider" min="0" max="59" value="0" aria-label="Replay second" disabled><span id="play-label">0 / 59 s</span></div>
+    <p class="fine">Replay uses 1 Hz averaged signals at 4× playback speed. Dashed gray = original measured trace when modified. Sensor offsets are synthetic, not a physics simulation.</p>
+   </section>
+  </div>
+  <div class="right-stack">
+   <section class="panel controls-panel">
+    <div class="panel-head"><div><h2>Experiment input</h2><p>Select a real cycle or modify sensor means.</p></div><span class="pill neutral" id="input-mode">No input</span></div>
+    <label class="field-label" for="cycle">Held-out cycle <span id="cycle-count"></span></label><select id="cycle" disabled><option>Waiting for API</option></select>
+    <div class="quick-cases" aria-label="Select a measured pump condition"><button class="btn compact" data-pump-code="0" disabled>No leakage</button><button class="btn compact" data-pump-code="1" disabled>Weak leakage</button><button class="btn compact" data-pump-code="2" disabled>Severe leakage</button></div><details id="override-details"><summary><span>Edit 17 sensor mean readings</span><span id="details-edits">0 edited</span></summary><div class="reading-toolbar"><div><span class="field-label">Sensor mean overrides</span><small>Original means are loaded from the measured sample.</small></div><button class="btn compact" id="reset-readings" disabled>Reset</button></div>
+    <div class="sensor-filter"><select id="sensor-group" aria-label="Filter sensor readings"><option value="all">All 17 channels</option><option value="Pressure">Pressure</option><option value="Temperature">Temperature</option><option value="Volume flow">Flow</option><option value="other">Other sensors</option></select><span id="changed-count">0 edited</span></div>
+    <div class="sensor-list" id="sensor-inputs"><div class="empty">Sensor inputs will appear when the API is connected.</div></div>
+    <div class="notice inline" id="dirty-notice" hidden>Readings changed. Run diagnosis to update the results.</div><div class="notice warning" id="range-notice" hidden></div>
+    </details><button class="btn primary full" id="predict" disabled>Run live diagnosis <span>→</span></button>
+   </section>
+   <section class="panel diagnostics-panel">
+    <div class="panel-head"><div><div class="eyebrow">SELECTED COMPONENT</div><h2 id="diagnosis-title">Hydraulic pump</h2></div><span class="pill neutral" id="agreement">Awaiting result</span></div>
+    <div id="baseline-label" class="baseline">Measured baseline: —</div>
+    <div id="prediction-list" class="prediction-list"><div class="empty">Live predictions will appear here.</div></div>
+    <div id="warnings-summary" class="notice warning" hidden></div>
+    <button class="btn full" id="explain" disabled>Inspect sensor sensitivity <span>→</span></button>
+    <div id="explanation" hidden></div>
+   </section>
+  </div>
+ </div>
+</section>
+<section id="page-evaluation" class="page" hidden>
+ <section class="panel evaluation-top"><div><div class="eyebrow">COMMON HOLDOUT · BINARY FAULT DETECTION</div><h2>Performance comparison</h2><p>Recorded results from the fixed, condition-group-disjoint test partition.</p></div><select id="eval-component" aria-label="Evaluation component"></select></section>
+ <div id="eval-insight" class="notice inline"></div>
+ <div class="evaluation-grid"><section class="panel"><div class="panel-head"><div><h2>Classification metrics</h2><p>Accuracy, fault F1 and fault recall</p></div></div><div id="metric-bars"></div></section><section class="panel"><div class="panel-head"><div><h2>ROC curves</h2><p>Threshold-independent discrimination</p></div></div><canvas id="roc-chart" height="272"></canvas><div id="roc-legend" class="legend"></div></section></div>
+ <section class="panel"><div class="panel-head"><div><h2>Recorded benchmark</h2><p>Fault is the positive class. Median inference time and serialized estimator size are recorded from training evaluation.</p></div></div><div class="table-wrap"><table><thead><tr><th>Method</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th><th>Median ms</th><th>Size KiB</th></tr></thead><tbody id="metric-table"></tbody></table></div></section>
+ <section class="panel"><div class="panel-head"><div><h2>Confusion matrices</h2><p>Rows = actual; columns = predicted. Healthy / fault.</p></div></div><div id="matrices" class="matrix-grid"></div></section>
+ <section class="panel"><div class="panel-head"><div><h2>Supplementary severity classification</h2><p>Supervised extensions only; HELM is evaluated as binary anomaly detection.</p></div></div><div class="table-wrap"><table><thead><tr><th>Method</th><th>Accuracy</th><th>Macro F1</th><th>Size KiB</th></tr></thead><tbody id="severity-table"></tbody></table></div></section>
+</section>
+<section id="page-research" class="page" hidden>
+ <div class="research-intro panel"><div class="eyebrow">IMPLEMENTATION DESIGN</div><h2>One task. Three research approaches.</h2><p>All approaches address component-level hydraulic fault detection using the same 68 summary features and held-out cycles. These are independently implemented adaptations, not claims of exact reproduction.</p></div>
+ <div class="research-grid" id="research-cards"></div>
+ <section class="panel"><div class="panel-head"><div><h2>Experimental decisions</h2><p>Important adaptations and limits of the comparison.</p></div></div><ul class="notes" id="implementation-notes"></ul></section>
+</section>
+<section id="page-data" class="page" hidden>
+ <section class="panel"><div class="panel-head"><div><div class="eyebrow">UCI DATASET</div><h2>Condition monitoring of hydraulic systems</h2><p>Experimental cycles measured on a hydraulic test rig; datasets are attributed under CC BY 4.0.</p></div><a class="btn compact" href="https://doi.org/10.24432/C5CW21" target="_blank" rel="noopener">Dataset ↗</a></div><div id="dataset-summary" class="dataset-grid"></div><div id="split-bars" class="split"></div></section>
+ <section class="panel"><div class="panel-head"><div><h2>Sensor inventory</h2><p>Original sampling frequency; dashboard replays 1 Hz averaged signals.</p></div></div><div class="table-wrap"><table><thead><tr><th>Channel</th><th>Quantity</th><th>Units</th><th>Sampling frequency</th><th>Training mean range</th></tr></thead><tbody id="sensor-table"></tbody></table></div></section>
+ <section class="panel"><div class="panel-head"><h2>Scope and interpretation</h2></div><ul class="notes"><li>Custom inputs offset measured sensor means while preserving the other cycle summary features. This does not establish a physically consistent hydraulic state.</li><li>Real measured labels apply only to an unchanged held-out cycle. Synthetic modifications have no new ground-truth labels.</li><li>Supervised scores are validation-calibrated probability estimates, not certified risk estimates. HELM uses a separate anomaly ratio with threshold 1.</li><li>Measured benchmark results are specific to this test partition, not an industrial generalization guarantee. No safety-critical application.</li></ul></section>
+</section>
+<footer>HydroSentinel AI · Academic research prototype <span>Not intended for safety-critical equipment control.</span></footer>
+</main></div>
+<script type="module" src="./app.js"></script>
+</body></html>
